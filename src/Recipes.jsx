@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import ImportPanel from './ImportPanel.jsx';
 import { parseItem } from './lib/items.js';
-import { cleanLine, convertCups } from './lib/units.js';
+import { convertCups, tidyIngredients, tidySteps } from './lib/units.js';
 import { uid } from './lib/store.js';
 import { Empty, Icon, Sheet } from './ui.jsx';
 
@@ -148,9 +148,9 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
 }
 
 function RecipeForm({ initial, onClose, onSave }) {
-  const [form, setForm] = useState({ ...initial, ingredients: initial.ingredients.map(cleanLine).join('\n') });
+  const [form, setForm] = useState({ ...initial, ingredients: tidyIngredients(initial.ingredients).join('\n'), steps: tidySteps(initial.steps) });
   const [toGrams, setToGrams] = useState(false);
-  const lines = form.ingredients.split('\n').map(cleanLine).filter(Boolean);
+  const lines = tidyIngredients(form.ingredients.split('\n'));
   const converted = lines.map(convertCups);
   const changes = converted.filter((line, i) => line !== lines[i]);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -161,6 +161,7 @@ function RecipeForm({ initial, onClose, onSave }) {
       ...form,
       name: form.name.trim(),
       ingredients: toGrams ? converted : lines,
+      steps: tidySteps(form.steps),
     });
   };
   // Closing on an outside tap would lose typed text, so only the button closes.

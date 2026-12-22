@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseItem } from '../src/lib/items.js';
-import { addQty, cleanLine, convertCups, mergeItems } from '../src/lib/units.js';
+import { addQty, cleanLine, convertCups, mergeItems, tidyIngredients, tidySteps } from '../src/lib/units.js';
 
 test('punctuation and unit words are made uniform', () => {
   for (const line of ['unt', '-unt', '- unt,', '!unt', '1.unt', '• Unt.']) assert.equal(cleanLine(line).toLowerCase(), 'unt', line);
@@ -33,4 +33,29 @@ test('cups depend on the product', () => {
   assert.equal(convertCups('5 cups flour'), '600 g flour');
   assert.equal(convertCups('10 cups sugar'), '2 kg sugar');
   assert.equal(convertCups('1 cup mystery powder'), '1 cup mystery powder');
+});
+
+test('imported ingredients follow one style', () => {
+  const cases = {
+    '125 gr unt': '125 g unt',
+    '100 ml. – lapte': '100 ml lapte',
+    '100 gr . – unt': '100 g unt',
+    '150g - miere': '150 g miere',
+    '300 de grame de miere de albine': '300 g miere de albine',
+    'o lingurita si jumatate de praf de copt': '1½ tsp praf de copt',
+    'un sfert de lingurita de sare': '¼ tsp sare',
+    '0.25 linguriță sare': '¼ tsp sare',
+    '1 1/2 teaspoons turmeric': '1½ tsp turmeric',
+    '1 Tbsp of honey': '1 tbsp honey',
+    '125g/4½oz unsalted butter': '125 g unsalted butter (4½ oz)',
+    '1 cup plus 2 tablespoons sugar': '1 cup + 2 tbsp sugar',
+    '3-4 filo sheets': '3-4 filo sheets',
+    '2 gălbenușuri': '2 gălbenușuri',
+  };
+  for (const [input, expected] of Object.entries(cases)) {
+    assert.equal(cleanLine(input), expected, input);
+    assert.equal(cleanLine(expected), expected, `stable: ${expected}`);
+  }
+  assert.deepEqual(tidyIngredients(['15/08/2018 By Andreea 33 Comments', '40 mins', '1 hour 40 mins', 'Blat', '2 ouă']), ['Blat:', '2 ouă']);
+  assert.equal(tidySteps('1. Mix.\n\n2. Bake at 180.'), 'Mix.\nBake at 180.');
 });

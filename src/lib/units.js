@@ -12,18 +12,47 @@ const WORDS = [
   ['cup', 'cups?|c[ăa]ni|can[ăa]'],
 ];
 
+const FRACTION_TEXT = { '1/2': '½', '1/4': '¼', '3/4': '¾', '1/3': '⅓', '2/3': '⅔', '0.25': '¼', '0,25': '¼', '0.5': '½', '0,5': '½', '0.75': '¾', '0,75': '¾' };
+const SPOON = '(?=(?:linguri|lingur|praf|v[âa]rf|cup|can[ăa]|pinch|teaspoon|tablespoon|tsp|tbsp))';
+
 export function cleanLine(line) {
   let text = line
     .replace(/\s+/g, ' ')
     .replace(/^[^\p{L}\p{N}½¼¾⅓⅔⅛(]+/u, '') // bullets, dashes, "!", emojis
     .replace(/^\d{1,2}[.)](?!\d)\s*/, '') // "1.unt", "2) eggs"
     .replace(/[\s.,;!*•\-–—]+$/u, '')
-    .trim();
-  // "80 de grame zahăr", "500ml. lapte" -> "80 g zahăr", "500 ml lapte"
+    .trim()
+    // "o linguriță si jumatate de sare", "un sfert de linguriță", "o linguriță"
+    .replace(/^(?:o|un|una) (linguri[țt][ăa]|lingur[ăa]|can[ăa]) [șs]i jum[ăa]tate(?: de)?/iu, '1½ $1')
+    .replace(/^(?:un sfert|1\/4) de /iu, '¼ ')
+    .replace(/^(?:o )?jum[ăa]tate de /iu, '½ ')
+    .replace(new RegExp(`^(?:o|un|una|a) ${SPOON}`, 'iu'), '1 ')
+    .replace(/(?<![\d/.,])(1\/2|1\/4|3\/4|1\/3|2\/3|0[.,]25|0[.,]5|0[.,]75)(?![\d/.,%])/g, (m) => FRACTION_TEXT[m])
+    .replace(/(\d) ([½¼¾⅓⅔⅛])/g, '$1$2');
+  // "80 de grame zahăr", "500ml. – lapte" -> "80 g zahăr", "500 ml lapte"
   for (const [unit, words] of WORDS)
-    text = text.replace(new RegExp(`^(${NUMBER})\\s*(?:de\\s+)?(?:${words})(?!\\p{L})\\.?`, 'iu'), `$1 ${unit}`);
-  return text;
+    text = text.replace(
+      new RegExp(`(?<![\\p{L}\\d.,])(\\d+(?:[.,]\\d+)?[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])\\s*(?:de\\s+)?(?:${words})(?![\\p{L}])(?:\\s*\\.)?`, 'giu'),
+      `$1 ${unit}`
+    );
+  return text
+    .replace(/([\d½¼¾⅓⅔⅛]) ?oz\b/gi, '$1 oz')
+    .replace(/^([\d½¼¾⅓⅔⅛.,]+(?: (?:kg|g|ml|l|tbsp|tsp|cup))?)\s*[–—:]\s*|^([\d½¼¾⅓⅔⅛.,]+ (?:kg|g|ml|l|tbsp|tsp|cup))\s+-\s+/u, (_, a, b) => `${a ?? b} `)
+    .replace(/^([\d½¼¾⅓⅔⅛.,]+ (?:kg|g|ml|l|tbsp|tsp|cup)) (?:de|of) /iu, '$1 ')
+    .replace(/^([\d½¼¾⅓⅔⅛.,]+ (?:kg|g|ml))\s*\/\s*([\d½¼¾⅓⅔⅛.,]+ (?:oz|lb))\s+(.+)$/iu, '$1 $3 ($2)') // "125 g/4½ oz butter"
+    .replace(/ plus (?=[\d½¼¾])/gi, ' + ');
 }
+
+const JUNK = /^(?:\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b.*|(?:\d+ ?(?:h|hr|hours?|ore|or[ăa]) ?)?\d+ ?(?:mins?|minutes?|minute)|\d+ comments?|(?:prep|cook|total) time\b.*)$/iu;
+const HEADING = /^(?:blat|bezea|crem[aă]|glazur[aă]|sos|topping|filling|dough|frosting|pentru [^\d:,]{2,30}|for the [^\d:,]{2,30})$/iu;
+
+// The house style for a recipe's ingredient list.
+export const tidyIngredients = (lines) =>
+  lines.map(cleanLine).filter((l) => l && !JUNK.test(l)).map((l) => (HEADING.test(l) ? `${l}:` : l));
+
+// The recipe page numbers the steps itself, so drop numbers typed into them.
+export const tidySteps = (text) =>
+  text.split('\n').map((s) => s.trim().replace(/^\d{1,2}[.)]\s+/, '')).filter(Boolean).join('\n');
 
 export function toNumber(text) {
   return String(text).trim().split(/\s+|(?=[½¼¾⅓⅔⅛])/).reduce((sum, part) => {
