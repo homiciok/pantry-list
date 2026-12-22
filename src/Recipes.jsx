@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import ImportPanel from './ImportPanel.jsx';
 import { parseItem } from './lib/items.js';
+import { cleanLine, convertCups } from './lib/units.js';
 import { uid } from './lib/store.js';
 import { Empty, Icon, Sheet } from './ui.jsx';
 
@@ -145,7 +146,11 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
 }
 
 function RecipeForm({ initial, onClose, onSave }) {
-  const [form, setForm] = useState({ ...initial, ingredients: initial.ingredients.join('\n') });
+  const [form, setForm] = useState({ ...initial, ingredients: initial.ingredients.map(cleanLine).join('\n') });
+  const [toGrams, setToGrams] = useState(false);
+  const lines = form.ingredients.split('\n').map(cleanLine).filter(Boolean);
+  const converted = lines.map(convertCups);
+  const changes = converted.filter((line, i) => line !== lines[i]);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const submit = (e) => {
     e.preventDefault();
@@ -153,7 +158,7 @@ function RecipeForm({ initial, onClose, onSave }) {
     onSave({
       ...form,
       name: form.name.trim(),
-      ingredients: form.ingredients.split('\n').map((s) => s.trim()).filter(Boolean),
+      ingredients: toGrams ? converted : lines,
     });
   };
   // Closing on an outside tap would lose typed text, so only the button closes.
@@ -168,6 +173,15 @@ function RecipeForm({ initial, onClose, onSave }) {
           <label>Name<input required value={form.name} onChange={set('name')} /></label>
           <label>Servings<input value={form.servings ?? ''} onChange={set('servings')} /></label>
           <label>Ingredients, one per line<textarea rows={7} value={form.ingredients} onChange={set('ingredients')} /></label>
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={toGrams} onChange={(e) => setToGrams(e.target.checked)} />
+            Convert cups to grams
+          </label>
+          {toGrams && (
+            <p className="muted" role="status">
+              {changes.length ? `Will be saved as: ${changes.join(', ')}` : 'No cup amounts found for products I know.'}
+            </p>
+          )}
           <label>Method, one step per line<textarea rows={6} value={form.steps} onChange={set('steps')} /></label>
           <label>Photo address (optional)<input type="url" value={form.image ?? ''} onChange={set('image')} /></label>
           <button className="primary">Save recipe</button>

@@ -1,3 +1,5 @@
+import { cleanLine } from './units.js';
+
 // Turns "2 l milk" into { qty, name, aisle }. English and Romanian keywords.
 export const AISLES = ['Produce', 'Dairy & Eggs', 'Meat & Seafood', 'Bakery', 'Pantry', 'Frozen', 'Drinks', 'Household', 'Other'];
 
@@ -21,7 +23,7 @@ const LEADING = new RegExp(`^(${NUMBER}(?:\\s*${UNIT}(?!\\p{L}))?)\\.?\\s+(?:of\
 const TRAILING = new RegExp(`^(.+?)\\s+(x\\s*\\d+|${NUMBER}\\s*${UNIT})$`, 'iu');
 
 export function parseItem(text) {
-  const raw = text.trim().replace(/\s+/g, ' ');
+  const raw = cleanLine(text.replace(/\([^)]*\)/g, ' ')); // drop "(or ...)" notes
   const lead = raw.match(LEADING);
   const trail = !lead && raw.match(TRAILING);
   const qty = lead ? lead[1] : trail ? trail[2] : '';
