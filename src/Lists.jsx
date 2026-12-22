@@ -3,7 +3,7 @@ import { AISLES, parseItem } from './lib/items.js';
 import { uid } from './lib/store.js';
 import { Empty, Icon, Sheet } from './ui.jsx';
 
-export default function Lists({ data, setData, activeId, setActiveId, toast }) {
+export default function Lists({ data, setData, activeId, setActiveId, toast, onShare }) {
   const [text, setText] = useState('');
   const [editing, setEditing] = useState(null);
   const [listSheet, setListSheet] = useState(null);
@@ -143,7 +143,7 @@ export default function Lists({ data, setData, activeId, setActiveId, toast }) {
         />
       )}
       {listSheet && (
-        <ListSheet list={listSheet} onClose={() => setListSheet(null)} onSave={saveList} onDelete={deleteList} />
+        <ListSheet list={listSheet} onClose={() => setListSheet(null)} onSave={saveList} onDelete={deleteList} onShare={onShare} />
       )}
     </>
   );
@@ -165,13 +165,14 @@ function ItemSheet({ item, onClose, onSave, onDelete }) {
   );
 }
 
-function ListSheet({ list, onClose, onSave, onDelete }) {
+function ListSheet({ list, onClose, onSave, onDelete, onShare }) {
   const [name, setName] = useState(list.name);
   return (
     <Sheet title={list.id ? 'Edit list' : 'New list'} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()); }}>
         <label>Name<input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></label>
         <button className="primary">Save</button>
+        {list.id && onShare && <button type="button" className="secondary" onClick={() => { onClose(); onShare(list.id); }}>Invite someone</button>}
         {list.id && <button type="button" className="danger" onClick={onDelete}>Delete list</button>}
       </form>
     </Sheet>
