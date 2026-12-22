@@ -8,7 +8,7 @@ const page = `<script type="application/ld+json">{"@graph":[{"@type":["Recipe"],
 "recipeIngredient":["200 g pasta","1 cup cheese"],"recipeInstructions":[{"@type":"HowToSection","itemListElement":[{"text":"Boil."},{"text":"Mix."}]}]}]}</script>`;
 
 test('reads a schema.org recipe', () => {
-  assert.deepEqual(extractRecipe(page), { name: 'Mac & Cheese', servings: '4', ingredients: ['200 g pasta', '1 cup cheese'], steps: 'Boil.\nMix.' });
+  assert.deepEqual(extractRecipe(page), { name: 'Mac & Cheese', servings: '4', ingredients: ['200 g pasta', '1 cup cheese'], steps: 'Boil.\nMix.', image: '' });
   assert.equal(extractRecipe('<p>no recipe</p>'), null);
 });
 
