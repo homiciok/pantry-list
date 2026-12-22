@@ -3,6 +3,7 @@ import Account from './Account.jsx';
 import Lists from './Lists.jsx';
 import Recipes from './Recipes.jsx';
 import { api, supabase } from './lib/cloud.js';
+import { mergeItems } from './lib/units.js';
 import { useCloud } from './useCloud.js';
 import { isBackup, uid, useStore } from './lib/store.js';
 import { Icon } from './ui.jsx';
@@ -75,13 +76,18 @@ export default function App() {
   };
 
   const addToList = (items, listId) => {
-    const added = items.map((i) => ({ ...i, id: uid(), checked: false }));
-    const ids = new Set(added.map((i) => i.id));
+    const added = items.filter((i) => i.name).map((i) => ({ ...i, id: uid(), checked: false }));
+    const before = data.lists.find((l) => l.id === listId)?.items ?? [];
+    const after = mergeItems(before, added);
     const patch = (fn) => setData((d) => ({ ...d, lists: d.lists.map((l) => (l.id === listId ? { ...l, items: fn(l.items) } : l)) }));
-    patch((list) => [...list, ...added]);
+    patch((list) => mergeItems(list, added));
     setActiveId(listId);
     setTab('lists');
-    toast(`Added ${added.length} items`, () => patch((list) => list.filter((i) => !ids.has(i.id))));
+    // Undo puts back exactly the items this changed, and leaves the rest alone.
+    const touched = new Set([...before, ...after].filter((i) => !before.includes(i) || !after.includes(i)).map((i) => i.id));
+    toast(`Added ${added.length} items`, () =>
+      patch((list) => [...list.filter((i) => !touched.has(i.id)), ...before.filter((i) => touched.has(i.id))])
+    );
   };
 
   return (

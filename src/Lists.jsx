@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AISLES, parseItem } from './lib/items.js';
+import { mergeItems, productKey } from './lib/units.js';
 import { uid } from './lib/store.js';
 import { Empty, Icon, Sheet } from './ui.jsx';
 
@@ -13,17 +14,21 @@ export default function Lists({ data, setData, activeId, setActiveId, toast, onS
     setData((d) => ({ ...d, lists: d.lists.map((l) => (l.id === listId ? { ...l, items: fn(l.items) } : l)) }));
 
   const add = (value) => {
-    if (!value.trim() || !list) return;
+    if (!list) return;
     const item = parseItem(value);
+    if (!item.name) return;
     const key = item.name.toLowerCase();
     // Remember the aisle the user chose last time.
     item.aisle = data.history[key]?.aisle ?? item.aisle;
     setData((d) => ({
       ...d,
       history: { ...d.history, [key]: { name: item.name, aisle: item.aisle, count: (d.history[key]?.count ?? 0) + 1 } },
-      lists: d.lists.map((l) => (l.id === list.id
-          ? { ...l, items: [...l.items.filter((i) => !(i.checked && i.name.toLowerCase() === key)), { ...item, id: uid(), checked: false }] }
-          : l)),
+      lists: d.lists.map((l) => {
+        if (l.id !== list.id) return l;
+        // Something already in the cart moves back instead of appearing twice.
+        const rest = l.items.filter((i) => !(i.checked && productKey(i.name) === productKey(item.name)));
+        return { ...l, items: mergeItems(rest, [{ ...item, id: uid(), checked: false }]) };
+      }),
     }));
     setText('');
   };

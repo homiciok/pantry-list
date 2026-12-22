@@ -82,3 +82,5 @@ article > .photo { margin: 14px 0; max-height: 300px; }
 .toast { position: fixed; z-index: 20; left: 16px; right: 16px; max-width: 440px; margin: 0 auto; bottom: calc(196px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; min-height: 52px; border-radius: 14px; background: var(--ink); color: var(--bg); }
 .toast button { font-weight: 700; text-decoration: underline; }
 .panel + .panel { margin-top: 16px; }
+.switch { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); font-size: 1rem; }
+.switch input { width: 22px; }
