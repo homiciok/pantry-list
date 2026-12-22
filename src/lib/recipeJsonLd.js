@@ -33,6 +33,12 @@ function steps(value) {
   return [clean(value.text || value.name)].filter(Boolean);
 }
 
+function photo(value) {
+  const first = [].concat(value ?? [])[0];
+  const url = typeof first === 'string' ? first : first?.url;
+  return typeof url === 'string' && url.startsWith('https://') ? decode(url) : '';
+}
+
 export function extractRecipe(html) {
   const blocks = html.matchAll(/<script[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi);
   for (const [, raw] of blocks) {
@@ -52,6 +58,7 @@ export function extractRecipe(html) {
       servings: clean([].concat(recipe.recipeYield ?? [])[0]),
       ingredients,
       steps: method.join('\n'),
+      image: photo(recipe.image),
     };
   }
   return null;

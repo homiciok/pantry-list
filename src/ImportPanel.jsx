@@ -51,14 +51,13 @@ export default function ImportPanel({ shared, onDraft }) {
   }, [shared]);
 
   return (
-    <div className="card">
-      <h3>Import a recipe</h3>
+    <div className="import">
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (url.trim()) importUrl(url.trim()); }}>
-        <input className="grow" type="url" placeholder="Recipe page address" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <button type="submit" disabled={busy}>{busy ? 'Importing…' : 'Import'}</button>
+        <input type="url" placeholder="Recipe page address" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button type="submit" className="primary" disabled={busy}>{busy ? 'Importing…' : 'Import'}</button>
       </form>
       <textarea rows={4} placeholder="Or paste a reel caption or recipe text" value={caption} onChange={(e) => setCaption(e.target.value)} />
-      <button disabled={!caption.trim()} onClick={() => importText(caption)}>Read text</button>
+      <button className="secondary" disabled={!caption.trim()} onClick={() => importText(caption)}>Read text</button>
       {status && <p className="muted" role="status">{status}</p>}
     </div>
   );

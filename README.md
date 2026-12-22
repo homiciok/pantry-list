@@ -4,6 +4,7 @@ A free shopping list and recipe web app (React + Vite), with no paywall and no a
 
 ## Features
 - Several shopping lists, grouped by store aisle
+- Quick add ("2 l milk"), suggestions, undo, and dark mode
 - Recipes, with ingredients added to a list in one tap
 - Recipe import from websites (schema.org data) and from pasted captions (English and Romanian)
 - Android share menu support for the installed app
