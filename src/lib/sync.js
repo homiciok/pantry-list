@@ -59,3 +59,18 @@ export async function syncOnce(api, base, data) {
   await api.push(changes);
   return { local, next: applyDiff(remote, changes) };
 }
+
+// The sync record (`data.sync`) lives inside the data itself, so the two are
+// always saved together and can never disagree about what this copy has seen.
+// Returns an updater to apply to whatever the data is once the request is done.
+export async function startSync(api, user, data) {
+  const saved = data.sync;
+  const { local, next } = await syncOnce(api, saved?.user === user ? saved.base : emptyRows(), data);
+  return (current) => {
+    // Replaced in the meantime (another tab, sign-out): leave it for the next run.
+    if (current.sync !== saved) return current;
+    const rows = applyDiff(next, diff(local, toRows(current))); // keeps edits made in flight
+    const merged = { ...fromRows(rows, current.history), sync: { user, base: next } };
+    return JSON.stringify(merged) === JSON.stringify(current) ? current : merged;
+  };
+}
