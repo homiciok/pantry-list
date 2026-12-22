@@ -15,5 +15,8 @@ A free shopping list and recipe web app (React + Vite), with no paywall and no a
     npm test
 
 ## Deploy
-Cloudflare Pages: build command `npm run build`, output directory `dist`.
-The `functions/` folder provides the website importer.
+Cloudflare Workers, connected to this repo:
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+
+`wrangler.jsonc` and `worker.js` serve the built app and the website importer.
