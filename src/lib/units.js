@@ -17,7 +17,7 @@ export function cleanLine(line) {
     .replace(/\s+/g, ' ')
     .replace(/^[^\p{L}\p{N}½¼¾⅓⅔⅛(]+/u, '') // bullets, dashes, "!", emojis
     .replace(/^\d{1,2}[.)](?!\d)\s*/, '') // "1.unt", "2) eggs"
-    .replace(/[\s.,;:!*•\-–—]+$/u, '')
+    .replace(/[\s.,;!*•\-–—]+$/u, '')
     .trim();
   // "80 de grame zahăr", "500ml. lapte" -> "80 g zahăr", "500 ml lapte"
   for (const [unit, words] of WORDS)

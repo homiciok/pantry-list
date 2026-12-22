@@ -41,3 +41,9 @@ export function useStore() {
 
   return [data, setData];
 }
+
+// Signed in, a backup only adds or updates recipes, so nothing synced gets deleted.
+export function mergeRecipes(current, incoming) {
+  const byId = new Map([...current, ...incoming].map((r) => [r.id, r]));
+  return [...byId.values()];
+}

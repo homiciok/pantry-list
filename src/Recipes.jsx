@@ -94,7 +94,7 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
   const [skipped, setSkipped] = useState([]);
   const [target, setTarget] = useState('');
   const listId = lists.some((l) => l.id === target) ? target : lists[0]?.id;
-  const chosen = recipe.ingredients.filter((_, i) => !skipped.includes(i));
+  const chosen = recipe.ingredients.filter((ing, i) => !ing.endsWith(':') && !skipped.includes(i));
   const toggle = (i) => setSkipped((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
 
   return (
@@ -115,7 +115,9 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
 
       <h3>Ingredients</h3>
       <ul className="panel">
-        {recipe.ingredients.map((ing, i) => (
+        {recipe.ingredients.map((ing, i) => ing.endsWith(':') ? (
+          <li key={i} className="pick"><strong>{ing.slice(0, -1)}</strong></li>
+        ) : (
           <li key={i}>
             <label className="pick">
               <input type="checkbox" checked={!skipped.includes(i)} onChange={() => toggle(i)} />
