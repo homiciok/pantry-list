@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from './lib/cloud.js';
-import { SYNC_KEY, freshData } from './lib/store.js';
+import { freshData } from './lib/store.js';
 
 export default function Account({ cloud, setData }) {
   const [email, setEmail] = useState('');
@@ -22,7 +22,6 @@ export default function Account({ cloud, setData }) {
     await cloud.sync();
     if (!(await cloud.sync())) return setMessage('Connect to the internet before signing out, so nothing is lost.');
     await supabase.auth.signOut({ scope: 'local' });
-    localStorage.removeItem(SYNC_KEY);
     setData(freshData());
   };
 

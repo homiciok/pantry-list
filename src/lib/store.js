@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
 const KEY = 'pantry-list-v1'; // unchanged, so existing data carries over
-export const SYNC_KEY = 'pantry-sync-v1';
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 export const isBackup = (d) =>
@@ -17,12 +16,6 @@ function load() {
   } catch {
     // start fresh
   }
-  // Without local data, an old sync record would read as "everything was deleted".
-  try {
-    localStorage.removeItem(SYNC_KEY);
-  } catch {
-    // storage blocked
-  }
   return freshData();
 }
 
@@ -35,5 +28,16 @@ export function useStore() {
       // storage full or blocked
     }
   }, [data]);
+  // Another tab saved: take its copy, so this one doesn't overwrite it with a stale one.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== KEY || !e.newValue) return;
+      const next = JSON.parse(e.newValue);
+      if (isBackup(next)) setData(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   return [data, setData];
 }

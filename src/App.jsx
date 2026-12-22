@@ -115,7 +115,7 @@ function Settings({ data, setData, toast, cloud }) {
   const fileRef = useRef(null);
 
   const exportData = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...data, sync: undefined }, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = `pantry-list-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -131,7 +131,7 @@ function Settings({ data, setData, toast, cloud }) {
       const parsed = JSON.parse(await file.text());
       if (!isBackup(parsed)) throw new Error('bad');
       const previous = data;
-      setData({ history: {}, ...parsed });
+      setData({ history: {}, ...parsed, sync: undefined });
       toast('Backup restored', () => setData(previous));
     } catch {
       toast('That file is not a Pantry List backup.');

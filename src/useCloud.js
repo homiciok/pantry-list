@@ -1,17 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, supabase } from './lib/cloud.js';
-import { SYNC_KEY } from './lib/store.js';
-import { applyDiff, diff, emptyRows, fromRows, syncOnce, toRows } from './lib/sync.js';
-
-const readBase = (user) => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SYNC_KEY));
-    if (saved?.user === user) return saved.base;
-  } catch {
-    // sync from scratch
-  }
-  return emptyRows();
-};
+import { startSync } from './lib/sync.js';
 
 export function useCloud(data, setData) {
   const [user, setUser] = useState(null);
@@ -31,13 +20,7 @@ export function useCloud(data, setData) {
     if (!user) return Promise.resolve(false);
     running.current ??= (async () => {
       try {
-        const { local, next } = await syncOnce(api, readBase(user.id), latest.current);
-        setData((current) => {
-          // Keep anything typed while the request was in flight.
-          const merged = fromRows(applyDiff(next, diff(local, toRows(current))), current.history);
-          return JSON.stringify(merged) === JSON.stringify(current) ? current : merged;
-        });
-        localStorage.setItem(SYNC_KEY, JSON.stringify({ user: user.id, base: next }));
+        setData(await startSync(api, user.id, latest.current));
         setStatus('Synced');
         return true;
       } catch (error) {

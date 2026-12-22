@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDiff, emptyRows, fromRows, syncOnce } from '../src/lib/sync.js';
+import { applyDiff, emptyRows, fromRows, startSync, syncOnce } from '../src/lib/sync.js';
 
 function server() {
   let rows = emptyRows();
@@ -39,4 +39,21 @@ test('two devices keep each other\'s changes, and deletes stick', async () => {
   await a.sync();
   await b.sync();
   assert.deepEqual(b.data.lists[0].items.map((i) => i.name), ['eggs']);
+});
+
+test('a stale tab does not delete recipes saved elsewhere', async () => {
+  const api = server();
+  const run = async (data) => (await startSync(api, 'me', data))(data);
+  const start = await run({ lists: [], recipes: [], history: {} });
+  const tabA = await run({ ...start, recipes: [{ id: 'r1', name: 'Cremă', ingredients: [] }] });
+  const tabB = await run(start); // still has the old copy
+  assert.equal(tabB.recipes.length, 1);
+  assert.equal((await run(tabA)).recipes.length, 1);
+});
+
+test('a result is dropped if the data was replaced while syncing', async () => {
+  const data = { lists: [], recipes: [], history: {} };
+  const apply = await startSync(server(), 'me', data);
+  const replaced = { ...data, sync: { user: 'me', base: emptyRows() } };
+  assert.equal(apply(replaced), replaced);
 });
