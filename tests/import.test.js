@@ -44,3 +44,14 @@ test('imports through the function, following redirects', async (t) => {
   const res = await onRequestGet({ request: new Request('https://app.test/api/import?url=https://food.example/old') });
   assert.equal((await res.json()).recipe.source, 'https://food.example/new');
 });
+
+test('reads steps from the page when the recipe data only has a teaser', () => {
+  const html = `<script type="application/ld+json">{"@type":"Recipe","name":"Cremă","recipeIngredient":["lapte","vanilie","vanilie"],
+  "recipeInstructions":"Rețetă video pas cu pas. Modul de &hellip;"}</script>
+  <h2>Mod de preparare – rețetă video</h2><div><p>Video</p></div>
+  <h2>Mod de preparare – pașii în <span>format text</span></h2>
+  <ol><li>Fierbe laptele.</li><li><p>Freacă gălbenușurile.</p></li></ol><h2>Comentarii</h2><ol><li>a</li><li>b</li><li>c</li></ol>`;
+  const recipe = extractRecipe(html);
+  assert.equal(recipe.steps, 'Fierbe laptele.\nFreacă gălbenușurile.');
+  assert.deepEqual(recipe.ingredients, ['lapte', 'vanilie']);
+});

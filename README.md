@@ -10,6 +10,11 @@ A free shopping list and recipe web app (React + Vite), with no paywall and no a
 - Android share menu support for the installed app
 - JSON backup export and import; data stays in the browser
 
+## Accounts and sharing
+1. Run `supabase/schema.sql` in the Supabase SQL editor.
+2. In Authentication, turn off "Confirm email" for the email provider.
+3. Put the publishable key in `src/lib/config.js`.
+
 ## Run
     npm install
     npm run dev

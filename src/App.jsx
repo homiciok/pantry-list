@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import Account from './Account.jsx';
 import Lists from './Lists.jsx';
 import Recipes from './Recipes.jsx';
+import { api, supabase } from './lib/cloud.js';
+import { useCloud } from './useCloud.js';
 import { isBackup, uid, useStore } from './lib/store.js';
 import { Icon } from './ui.jsx';
 
@@ -12,11 +15,19 @@ const SHARED = (() => {
   return text;
 })();
 
+// An invite link is kept until the person has signed in.
+const INVITE_KEY = 'pantry-invite';
+const code = new URLSearchParams(window.location.search).get('join');
+if (code) {
+  localStorage.setItem(INVITE_KEY, code);
+  window.history.replaceState(null, '', window.location.pathname);
+}
+
 const TABS = [['lists', 'Lists', 'list'], ['recipes', 'Recipes', 'book'], ['settings', 'Settings', 'gear']];
 
 export default function App() {
   const [data, setData] = useStore();
-  const [tab, setTab] = useState(SHARED ? 'recipes' : 'lists');
+  const [tab, setTab] = useState(SHARED ? 'recipes' : code ? 'settings' : 'lists');
   const [activeId, setActiveId] = useState(data.lists[0]?.id);
   const [shared, setShared] = useState(SHARED);
   const [note, setNote] = useState(null);
@@ -28,6 +39,40 @@ export default function App() {
   }, [note]);
 
   const toast = (message, undo) => setNote({ message, undo });
+  const cloud = useCloud(data, setData);
+
+  useEffect(() => {
+    const invite = localStorage.getItem(INVITE_KEY);
+    if (!cloud.user || !invite) return;
+    api.join(invite)
+      .then(async (listId) => {
+        localStorage.removeItem(INVITE_KEY);
+        await cloud.sync();
+        await cloud.sync();
+        setActiveId(listId);
+        setTab('lists');
+        toast('You joined a shared list');
+      })
+      .catch((error) => toast(error.message));
+  }, [cloud.user]);
+
+  const share = async (listId) => {
+    if (!cloud.user) {
+      setTab('settings');
+      return toast('Sign in to share a list');
+    }
+    try {
+      await cloud.sync();
+      const url = `${window.location.origin}/?join=${await api.inviteCode(listId)}`;
+      if (navigator.share) await navigator.share({ title: 'Join my shopping list', url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast('Invite link copied');
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') toast('Could not create the invite. Try again when online.');
+    }
+  };
 
   const addToList = (items, listId) => {
     const added = items.map((i) => ({ ...i, id: uid(), checked: false }));
@@ -42,11 +87,11 @@ export default function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'lists' && <Lists data={data} setData={setData} activeId={activeId} setActiveId={setActiveId} toast={toast} />}
+        {tab === 'lists' && <Lists data={data} setData={setData} activeId={activeId} setActiveId={setActiveId} toast={toast} onShare={supabase && share} />}
         {tab === 'recipes' && (
           <Recipes data={data} setData={setData} shared={shared} onSharedUsed={() => setShared('')} toast={toast} onAddToList={addToList} />
         )}
-        {tab === 'settings' && <Settings data={data} setData={setData} toast={toast} />}
+        {tab === 'settings' && <Settings data={data} setData={setData} toast={toast} cloud={cloud} />}
       </main>
       {note && (
         <div className="toast" role="status">
@@ -66,7 +111,7 @@ export default function App() {
   );
 }
 
-function Settings({ data, setData, toast }) {
+function Settings({ data, setData, toast, cloud }) {
   const fileRef = useRef(null);
 
   const exportData = () => {
@@ -96,11 +141,13 @@ function Settings({ data, setData, toast }) {
   return (
     <>
       <header className="page-head"><h1>Settings</h1></header>
+      {supabase && <Account cloud={cloud} setData={setData} />}
       <section className="panel padded">
         <h2>Your data</h2>
-        <p className="muted">Lists and recipes are stored only on this device. Export a backup now and then.</p>
+        <p className="muted">{cloud.user ? 'Your data syncs to your account.' : 'Lists and recipes are stored only on this device. Export a backup now and then.'}</p>
         <button className="primary" onClick={exportData}>Export backup</button>
-        <button className="secondary" onClick={() => fileRef.current.click()}>Restore from backup</button>
+        {/* Restoring replaces everything, which would also delete synced lists. */}
+        {!cloud.user && <button className="secondary" onClick={() => fileRef.current.click()}>Restore from backup</button>}
         <input ref={fileRef} type="file" accept="application/json" hidden onChange={importData} />
       </section>
     </>
