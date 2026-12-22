@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import ImportPanel from './ImportPanel.jsx';
 import { parseItem } from './lib/items.js';
-import { cleanLine, convertCups } from './lib/units.js';
+import { convertCups, tidyIngredients, numberSteps, tidySteps } from './lib/units.js';
 import { uid } from './lib/store.js';
 import { Empty, Icon, Sheet } from './ui.jsx';
 
@@ -94,7 +94,7 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
   const [skipped, setSkipped] = useState([]);
   const [target, setTarget] = useState('');
   const listId = lists.some((l) => l.id === target) ? target : lists[0]?.id;
-  const chosen = recipe.ingredients.filter((_, i) => !skipped.includes(i));
+  const chosen = recipe.ingredients.filter((ing, i) => !ing.endsWith(':') && !skipped.includes(i));
   const toggle = (i) => setSkipped((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
 
   return (
@@ -115,7 +115,9 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
 
       <h3>Ingredients</h3>
       <ul className="panel">
-        {recipe.ingredients.map((ing, i) => (
+        {recipe.ingredients.map((ing, i) => ing.endsWith(':') ? (
+          <li key={i} className="pick"><strong>{ing.slice(0, -1)}</strong></li>
+        ) : (
           <li key={i}>
             <label className="pick">
               <input type="checkbox" checked={!skipped.includes(i)} onChange={() => toggle(i)} />
@@ -138,7 +140,7 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
       {recipe.steps && (
         <>
           <h3>Method</h3>
-          <ol className="steps">{recipe.steps.split('\n').filter(Boolean).map((s, i) => <li key={i}>{s}</li>)}</ol>
+          <ol className="steps">{tidySteps(recipe.steps).split('\n').map((s, i) => <li key={i}>{s}</li>)}</ol>
         </>
       )}
     </article>
@@ -146,9 +148,9 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
 }
 
 function RecipeForm({ initial, onClose, onSave }) {
-  const [form, setForm] = useState({ ...initial, ingredients: initial.ingredients.map(cleanLine).join('\n') });
+  const [form, setForm] = useState({ ...initial, ingredients: tidyIngredients(initial.ingredients).join('\n'), steps: numberSteps(initial.steps) });
   const [toGrams, setToGrams] = useState(false);
-  const lines = form.ingredients.split('\n').map(cleanLine).filter(Boolean);
+  const lines = tidyIngredients(form.ingredients.split('\n'));
   const converted = lines.map(convertCups);
   const changes = converted.filter((line, i) => line !== lines[i]);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -159,6 +161,7 @@ function RecipeForm({ initial, onClose, onSave }) {
       ...form,
       name: form.name.trim(),
       ingredients: toGrams ? converted : lines,
+      steps: tidySteps(form.steps),
     });
   };
   // Closing on an outside tap would lose typed text, so only the button closes.

@@ -5,7 +5,7 @@ import Recipes from './Recipes.jsx';
 import { api, supabase } from './lib/cloud.js';
 import { mergeItems } from './lib/units.js';
 import { useCloud } from './useCloud.js';
-import { isBackup, uid, useStore } from './lib/store.js';
+import { isBackup, mergeRecipes, uid, useStore } from './lib/store.js';
 import { Icon } from './ui.jsx';
 
 // Read once, when the app is opened through the share menu.
@@ -137,8 +137,13 @@ function Settings({ data, setData, toast, cloud }) {
       const parsed = JSON.parse(await file.text());
       if (!isBackup(parsed)) throw new Error('bad');
       const previous = data;
-      setData({ history: {}, ...parsed, sync: undefined });
-      toast('Backup restored', () => setData(previous));
+      if (cloud.user) {
+        setData((d) => ({ ...d, recipes: mergeRecipes(d.recipes, parsed.recipes) }));
+        toast(`Updated ${parsed.recipes.length} recipes`, () => setData((d) => ({ ...d, recipes: previous.recipes })));
+      } else {
+        setData({ history: {}, ...parsed, sync: undefined });
+        toast('Backup restored', () => setData(previous));
+      }
     } catch {
       toast('That file is not a Pantry List backup.');
     }
@@ -152,8 +157,9 @@ function Settings({ data, setData, toast, cloud }) {
         <h2>Your data</h2>
         <p className="muted">{cloud.user ? 'Your data syncs to your account.' : 'Lists and recipes are stored only on this device. Export a backup now and then.'}</p>
         <button className="primary" onClick={exportData}>Export backup</button>
-        {/* Restoring replaces everything, which would also delete synced lists. */}
-        {!cloud.user && <button className="secondary" onClick={() => fileRef.current.click()}>Restore from backup</button>}
+        <button className="secondary" onClick={() => fileRef.current.click()}>
+          {cloud.user ? 'Import recipes from a backup' : 'Restore from backup'}
+        </button>
         <input ref={fileRef} type="file" accept="application/json" hidden onChange={importData} />
       </section>
     </>
