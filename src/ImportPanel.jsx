@@ -8,6 +8,13 @@ export default function ImportPanel({ shared, onDraft }) {
   const [caption, setCaption] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reel, setReel] = useState(''); // Instagram link waiting for its caption
+
+  const askForCaption = (link) => {
+    setReel(link);
+    setUrl('');
+    setStatus('Instagram doesn’t let apps read a reel from its link. Copy the caption and paste it below; the link will be saved with the recipe.');
+  };
 
   const importUrl = async (address) => {
     setBusy(true);
@@ -26,7 +33,7 @@ export default function ImportPanel({ shared, onDraft }) {
     }
   };
 
-  const importText = (text, source = firstUrl(text)) => {
+  const importText = (text, source = firstUrl(text) || reel) => {
     const recipe = parseCaption(text);
     onDraft({ ...recipe, source });
     setCaption('');
@@ -44,21 +51,24 @@ export default function ImportPanel({ shared, onDraft }) {
     const rest = shared.replace(link, '').trim();
     if (link && !isInstagram(link)) importUrl(link);
     else if (rest.includes('\n')) importText(rest, link);
-    else {
-      onDraft({ name: '', servings: '', ingredients: [], steps: '', source: link });
-      setStatus('Only the link arrived. Copy the caption in Instagram and paste it here.');
-    }
+    else askForCaption(link);
   }, [shared]);
 
   return (
     <div className="import">
-      <form className="row" onSubmit={(e) => { e.preventDefault(); if (url.trim()) importUrl(url.trim()); }}>
+      <form className="row" onSubmit={(e) => {
+        e.preventDefault();
+        const address = url.trim();
+        if (isInstagram(address)) askForCaption(address);
+        else if (address) importUrl(address);
+      }}>
         <input type="url" placeholder="Recipe page address" value={url} onChange={(e) => setUrl(e.target.value)} />
         <button type="submit" className="primary" disabled={busy}>{busy ? 'Importing…' : 'Import'}</button>
       </form>
       <textarea rows={4} placeholder="Or paste a reel caption or recipe text" value={caption} onChange={(e) => setCaption(e.target.value)} />
       <button className="secondary" disabled={!caption.trim()} onClick={() => importText(caption)}>Read text</button>
       {status && <p className="muted" role="status">{status}</p>}
+      {reel && <a href={reel} target="_blank" rel="noreferrer">Open the reel</a>}
     </div>
   );
 }
