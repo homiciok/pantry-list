@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import ImportPanel from './ImportPanel.jsx';
 import { parseItem } from './lib/items.js';
-import { convertCups, tidyIngredients, tidySteps } from './lib/units.js';
+import { convertCups, tidyIngredients, numberSteps, tidySteps } from './lib/units.js';
 import { uid } from './lib/store.js';
 import { Empty, Icon, Sheet } from './ui.jsx';
 
@@ -140,7 +140,7 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
       {recipe.steps && (
         <>
           <h3>Method</h3>
-          <ol className="steps">{recipe.steps.split('\n').filter(Boolean).map((s, i) => <li key={i}>{s}</li>)}</ol>
+          <ol className="steps">{tidySteps(recipe.steps).split('\n').map((s, i) => <li key={i}>{s}</li>)}</ol>
         </>
       )}
     </article>
@@ -148,7 +148,7 @@ function RecipePage({ recipe, lists, onBack, onEdit, onDelete, onAddToList }) {
 }
 
 function RecipeForm({ initial, onClose, onSave }) {
-  const [form, setForm] = useState({ ...initial, ingredients: tidyIngredients(initial.ingredients).join('\n'), steps: tidySteps(initial.steps) });
+  const [form, setForm] = useState({ ...initial, ingredients: tidyIngredients(initial.ingredients).join('\n'), steps: numberSteps(initial.steps) });
   const [toGrams, setToGrams] = useState(false);
   const lines = tidyIngredients(form.ingredients.split('\n'));
   const converted = lines.map(convertCups);

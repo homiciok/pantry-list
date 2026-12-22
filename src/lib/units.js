@@ -50,7 +50,7 @@ const HEADING = /^(?:blat|bezea|crem[aă]|glazur[aă]|sos|topping|filling|dough|
 export const tidyIngredients = (lines) =>
   lines.map(cleanLine).filter((l) => l && !JUNK.test(l)).map((l) => (HEADING.test(l) ? `${l}:` : l));
 
-// The recipe page numbers the steps itself, so drop numbers typed into them.
+// Steps are stored without numbers; the form and recipe page add them.
 export const tidySteps = (text) =>
   text.split('\n').map((s) => s.trim().replace(/^\d{1,2}[.)]\s+/, '')).filter(Boolean).join('\n');
 
@@ -145,3 +145,5 @@ export function convertCups(line) {
   const found = m && CUPS.find(([re]) => re.test(m[2].replace(/\(.*?\)/g, '')));
   return found ? `${formatQty(toNumber(m[1]) * found[1], found[2])} ${m[2]}` : line;
 }
+
+export const numberSteps = (text) => tidySteps(text).split('\n').filter(Boolean).map((s, i) => `${i + 1}. ${s}`).join('\n');
